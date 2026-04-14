@@ -100,7 +100,7 @@ export function CardWithStats({
 
 // Questionnaire Component for displaying the questions
 const Questionnaire = ({ questions }: { questions: any }) => {
- 
+  return null;
 };
 
 // Components for the ranking system
