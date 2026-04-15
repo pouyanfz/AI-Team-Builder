@@ -34,6 +34,7 @@ export default function AllRoutes() {
           <Route path="/coordinator" element={<Coordinator />} />
           <Route path="/classview/:id" element={<ClassView />} />
           <Route path="/userprofile" element={<UserProfile />} />
+          <Route path="/UserProfile" element={<UserProfile />} />
 
         </Routes>
       </BrowserRouter>

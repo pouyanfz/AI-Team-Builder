@@ -1,10 +1,74 @@
-import { useState } from "react";
-import { Card, Group, Image, Text, Rating, Button } from "@mantine/core";
+import React, { useState } from "react";
+import {
+  Card,
+  Group,
+  Text,
+  Button,
+  Stack,
+  Paper,
+  Avatar,
+  Badge,
+  Slider,
+  Title,
+  SimpleGrid,
+  Box,
+  ActionIcon,
+} from "@mantine/core";
+function IconArrowUp({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <line x1="12" y1="19" x2="12" y2="5" /><polyline points="5 12 12 5 19 12" />
+    </svg>
+  );
+}
+function IconArrowDown({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <line x1="12" y1="5" x2="12" y2="19" /><polyline points="19 12 12 19 5 12" />
+    </svg>
+  );
+}
+function IconCheck({ size = 48, color = "green" }: { size?: number; color?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <polyline points="20 6 9 17 4 12" />
+    </svg>
+  );
+}
 import classes from "./styles.module.css";
 import { LoggedHeader } from "../../components/LoggedHeader";
 
-// Dummy data (replace with the API data fetch)
-const data = {
+// Types
+interface ClassInfo {
+  ClassID: string;
+  ClassName: string;
+  Organization: string;
+  MaxTeamSize: number;
+  RankingDuration: string;
+  RankingStartTime: string;
+  MatchingStatus: "questions" | "ranking" | "awaiting-start" | "complete";
+  Questions?: Record<string, string>;
+  Groups?: GroupInfo[];
+}
+
+interface GroupInfo {
+  GroupID: string;
+  GroupName: string;
+  Members: string[];
+}
+
+interface UserData {
+  UserID: string;
+  DisplayName: string;
+  Email: string;
+  Introduction: string;
+  Organization: string;
+  UserType: string;
+  Classes: ClassInfo[];
+}
+
+// Dummy data (replace with API fetch)
+const dummyData: UserData = {
   UserID: "e2a0d64a-d8a6-47c9-9f1f-2e0a5c1f5b0b",
   DisplayName: "John Doe",
   Email: "johndoe@example.com",
@@ -14,165 +78,405 @@ const data = {
   UserType: "member",
   Classes: [
     {
-      ClassID: "a1b2c3d4-e5f6-4a7b-9a8c-2b3c4d5e6f7g",
-      ClassName: "Intro to Web Development",
+      ClassID: "a1b2c3d4-e5f6-4a7b-9a8c-2b3c4d5e6f7a",
+      ClassName: "CPSC 1XX - Intro to Web Development",
       Organization: "Tech Academy",
       MaxTeamSize: 5,
       RankingDuration: "30 days",
       RankingStartTime: "2025-01-01T00:00:00Z",
-      MatchingStatus: "questions", // Here we specify if it's a questionnaire or ranking
+      MatchingStatus: "questions",
+      Questions: {
+        Coding: "How comfortable are you with coding in JavaScript?",
+        Communication: "How good a communicator are you?",
+        Speed: "How fast do you typically complete projects?",
+      },
     },
     {
       ClassID: "d4c3b2a1-e6f7-4a8b-9c7d-1e2f3g4h5i6j",
-      ClassName: "AI and Machine Learning",
+      ClassName: "CPSC 322 - AI and Machine Learning",
       Organization: "AI Institute",
       MaxTeamSize: 4,
       RankingDuration: "45 days",
       RankingStartTime: "2025-02-01T00:00:00Z",
-      MatchingStatus: "ranking", // Ranking system
+      MatchingStatus: "ranking",
+      Groups: [
+        { GroupID: "g1", GroupName: "Group A", Members: ["Alice", "Bob", "Charlie"] },
+        { GroupID: "g2", GroupName: "Group B", Members: ["Dave", "Eve", "Frank"] },
+        { GroupID: "g3", GroupName: "Group C", Members: ["Grace", "Heidi", "Ivan"] },
+      ],
+    },
+    {
+      ClassID: "x1y2z3w4-e5f6-4a7b-9a8c-2b3c4d5e6f7g",
+      ClassName: "CPSC 221 - Data Structures",
+      Organization: "UBC",
+      MaxTeamSize: 3,
+      RankingDuration: "N/A",
+      RankingStartTime: "",
+      MatchingStatus: "awaiting-start",
     },
   ],
 };
-const questionDD = {
-  ClassID: "12345",
-  ClassName: "DEMO - CPSC 210 Course Project",
-  CoordinatorID: "e2a0d64a-d8a6-47c9-9f1f-2e0a5c1f5b0b",
-  MatchingStatus: "awaiting-start",
-  MaxTeamSize: 4,
-  Organization: "UBC",
-  Questions: {
-    Coding: "How Comfortable are you with coding in Java?",
-    Communication: "How good a communicator are you?",
-    Speed: "How fast do you do projects?",
-  },
-};
 
-// Reusable CardWithStats Component
+function getStatusColor(status: string) {
+  switch (status) {
+    case "questions":
+      return "yellow";
+    case "ranking":
+      return "violet";
+    case "awaiting-start":
+      return "gray";
+    case "complete":
+      return "green";
+    default:
+      return "gray";
+  }
+}
+
+// Reusable class card
 export function CardWithStats({
-  name,
-  role,
-  stats,
-  matchingStatus,
+  classInfo,
   onClick,
-}: any) {
-  const items = stats.map((stat: any) => (
-    <div key={stat.title}>
-      <Text size="xs" color="dimmed">
-        {stat.title}
-      </Text>
-      <Text fw={500} size="sm">
-        {stat.value}
-      </Text>
-    </div>
-  ));
-
+}: {
+  classInfo: ClassInfo;
+  onClick: () => void;
+}) {
   return (
     <Card
       withBorder
       padding="lg"
       className={classes.card}
       style={{ cursor: "pointer" }}
-      onClick={onClick} // Add onClick handler here
+      onClick={onClick}
     >
-      <Card.Section>
-        <Image
-          src="./src/assets/images/card.jpg"
-          alt={`${name}'s profile`}
-          height={200}
-        />
-      </Card.Section>
-
-      <Group justify="space-between" mt="xl">
-        <Text fz="sm" fw={700} className={classes.title}>
-          {name} - {role}
+      <Group justify="space-between" mb="xs">
+        <Text fw={700} size="sm" className={classes.title}>
+          {classInfo.ClassName}
         </Text>
+        <Badge color={getStatusColor(classInfo.MatchingStatus)} size="sm">
+          {classInfo.MatchingStatus}
+        </Badge>
       </Group>
-
-      {/* Display Matching Status instead of Group Statistics */}
-      <Text mt="sm" mb="md" c="dimmed" fz="xs">
-        Matching Status: {matchingStatus}
+      <Text size="xs" c="dimmed" mb="md">
+        {classInfo.Organization}
       </Text>
-
-      <Card.Section className={classes.footer}>{items}</Card.Section>
+      <Card.Section className={classes.footer}>
+        <div>
+          <Text size="xs" c="dimmed">
+            Max Team Size
+          </Text>
+          <Text fw={500} size="sm">
+            {classInfo.MaxTeamSize}
+          </Text>
+        </div>
+        <div>
+          <Text size="xs" c="dimmed">
+            Duration
+          </Text>
+          <Text fw={500} size="sm">
+            {classInfo.RankingDuration}
+          </Text>
+        </div>
+      </Card.Section>
     </Card>
   );
 }
 
-// Questionnaire Component for displaying the questions
-const Questionnaire = ({ questions }: { questions: any }) => {
-  return null;
-};
+function UserProfileHeader({ user }: { user: UserData }) {
+  return (
+    <Paper p="xl" withBorder radius="md" mb="xl">
+      <Group gap="xl">
+        <Avatar size={72} radius="xl" color="blue">
+          {user.DisplayName[0]}
+        </Avatar>
+        <Box style={{ flex: 1 }}>
+          <Group gap="sm" mb={4}>
+            <Title order={3}>{user.DisplayName}</Title>
+            <Badge
+              variant="light"
+              color={user.UserType === "coordinator" ? "orange" : "blue"}
+            >
+              {user.UserType}
+            </Badge>
+          </Group>
+          <Text size="sm" c="dimmed">
+            {user.Email}
+          </Text>
+          <Text size="sm" c="dimmed" mb="xs">
+            {user.Organization}
+          </Text>
+          <Text size="sm">{user.Introduction}</Text>
+        </Box>
+      </Group>
+    </Paper>
+  );
+}
 
-// Components for the ranking system
-const RankingSystem = () => (
-  <div>
-    <h3>Ranking System</h3>
-    <form>
-      <select>
-        <option value="1">Rank 1</option>
-        <option value="2">Rank 2</option>
-        <option value="3">Rank 3</option>
-        <option value="4">Rank 4</option>
-      </select>
-      <button type="submit">Submit</button>
-    </form>
-  </div>
-);
+function Questionnaire({
+  classInfo,
+  onBack,
+}: {
+  classInfo: ClassInfo;
+  onBack: () => void;
+}) {
+  const questions = classInfo.Questions || {};
+  const [answers, setAnswers] = useState<Record<string, number>>(
+    Object.fromEntries(Object.keys(questions).map((key) => [key, 3]))
+  );
+  const [submitted, setSubmitted] = useState(false);
 
-// Main Component to Render Profiles
-export function UserProfile() {
-  const [selectedClass, setSelectedClass] = useState<any>(null);
-
-  const handleCardClick = (classInfo: any) => {
-    // When a card is clicked, we set the selected class and its details
-    setSelectedClass(classInfo);
+  const handleSubmit = async () => {
+    // TODO: replace console.log with actual API call
+    console.log("Submitting answers for class", classInfo.ClassID, answers);
+    setSubmitted(true);
   };
 
-  const renderContent = () => {
-    if (!selectedClass) return null;
+  if (submitted) {
+    return (
+      <Paper p="xl" withBorder radius="md">
+        <Stack align="center" gap="md">
+          <IconCheck size={48} color="green" />
+          <Title order={3}>Responses Submitted!</Title>
+          <Text c="dimmed">Your answers have been recorded.</Text>
+          <Button variant="subtle" onClick={onBack}>
+            Back to Classes
+          </Button>
+        </Stack>
+      </Paper>
+    );
+  }
 
-    // Check if selectedClass has questions or not
+  return (
+    <Paper p="xl" withBorder radius="md">
+      <Title order={3} mb="lg">
+        {classInfo.ClassName} — Questionnaire
+      </Title>
+      <Stack gap="xl">
+        {Object.entries(questions).map(([key, question]) => (
+          <Box key={key}>
+            <Text fw={500} mb="sm">
+              {question}
+            </Text>
+            <Group gap="md" align="center">
+              <Text size="sm" c="dimmed" w={110}>
+                Strongly Disagree
+              </Text>
+              <Slider
+                style={{ flex: 1 }}
+                min={1}
+                max={5}
+                step={1}
+                marks={[1, 2, 3, 4, 5].map((v) => ({
+                  value: v,
+                  label: String(v),
+                }))}
+                value={answers[key]}
+                onChange={(val) =>
+                  setAnswers((prev) => ({ ...prev, [key]: val }))
+                }
+              />
+              <Text size="sm" c="dimmed" w={110} ta="right">
+                Strongly Agree
+              </Text>
+            </Group>
+          </Box>
+        ))}
+      </Stack>
+      <Group justify="space-between" mt="xl">
+        <Button variant="subtle" onClick={onBack}>
+          Back
+        </Button>
+        <Button onClick={handleSubmit}>Submit Answers</Button>
+      </Group>
+    </Paper>
+  );
+}
+
+function RankingSystem({
+  classInfo,
+  onBack,
+}: {
+  classInfo: ClassInfo;
+  onBack: () => void;
+}) {
+  const [groups, setGroups] = useState<GroupInfo[]>(classInfo.Groups || []);
+  const [submitted, setSubmitted] = useState(false);
+
+  const moveUp = (index: number) => {
+    if (index === 0) return;
+    const next = [...groups];
+    [next[index - 1], next[index]] = [next[index], next[index - 1]];
+    setGroups(next);
+  };
+
+  const moveDown = (index: number) => {
+    if (index === groups.length - 1) return;
+    const next = [...groups];
+    [next[index + 1], next[index]] = [next[index], next[index + 1]];
+    setGroups(next);
+  };
+
+  const handleSubmit = async () => {
+    const ranking = groups.map((g, i) => ({ rank: i + 1, groupId: g.GroupID }));
+    // TODO: replace console.log with actual API call
+    console.log("Submitting ranking for class", classInfo.ClassID, ranking);
+    setSubmitted(true);
+  };
+
+  if (submitted) {
+    return (
+      <Paper p="xl" withBorder radius="md">
+        <Stack align="center" gap="md">
+          <IconCheck size={48} color="green" />
+          <Title order={3}>Ranking Submitted!</Title>
+          <Text c="dimmed">Your group preferences have been recorded.</Text>
+          <Button variant="subtle" onClick={onBack}>
+            Back to Classes
+          </Button>
+        </Stack>
+      </Paper>
+    );
+  }
+
+  return (
+    <Paper p="xl" withBorder radius="md">
+      <Title order={3} mb="xs">
+        {classInfo.ClassName} — Rank Groups
+      </Title>
+      <Text c="dimmed" size="sm" mb="lg">
+        Use the arrows to rank the groups from most preferred (1) to least
+        preferred.
+      </Text>
+      <Stack gap="sm">
+        {groups.map((group, index) => (
+          <Paper key={group.GroupID} p="md" withBorder radius="sm">
+            <Group justify="space-between">
+              <Group gap="md">
+                <Badge size="lg" circle>
+                  {index + 1}
+                </Badge>
+                <Box>
+                  <Text fw={600}>{group.GroupName}</Text>
+                  <Text size="sm" c="dimmed">
+                    {group.Members.join(", ")}
+                  </Text>
+                </Box>
+              </Group>
+              <Group gap="xs">
+                <ActionIcon
+                  variant="subtle"
+                  onClick={() => moveUp(index)}
+                  disabled={index === 0}
+                >
+                  <IconArrowUp size={16} />
+                </ActionIcon>
+                <ActionIcon
+                  variant="subtle"
+                  onClick={() => moveDown(index)}
+                  disabled={index === groups.length - 1}
+                >
+                  <IconArrowDown size={16} />
+                </ActionIcon>
+              </Group>
+            </Group>
+          </Paper>
+        ))}
+      </Stack>
+      <Group justify="space-between" mt="xl">
+        <Button variant="subtle" onClick={onBack}>
+          Back
+        </Button>
+        <Button onClick={handleSubmit}>Submit Ranking</Button>
+      </Group>
+    </Paper>
+  );
+}
+
+// Main Component
+export function UserProfile() {
+  const [userData] = useState<UserData>(dummyData);
+  const [selectedClass, setSelectedClass] = useState<ClassInfo | null>(null);
+
+  // TODO: fetch real user data
+  // const { user } = useAuth();
+  // useEffect(() => { fetchUser(user.id).then(setUserData); }, []);
+
+  if (selectedClass) {
+    let content: React.ReactNode;
+
     if (
       selectedClass.MatchingStatus === "questions" &&
       selectedClass.Questions
     ) {
-      return <Questionnaire questions={selectedClass.Questions} />;
-    } else if (selectedClass.MatchingStatus === "ranking") {
-      return <RankingSystem />;
+      content = (
+        <Questionnaire
+          classInfo={selectedClass}
+          onBack={() => setSelectedClass(null)}
+        />
+      );
+    } else if (
+      selectedClass.MatchingStatus === "ranking" &&
+      selectedClass.Groups
+    ) {
+      content = (
+        <RankingSystem
+          classInfo={selectedClass}
+          onBack={() => setSelectedClass(null)}
+        />
+      );
     } else {
-      return <div>Status not recognized</div>;
+      content = (
+        <Paper p="xl" withBorder radius="md">
+          <Stack align="center" gap="md">
+            <Title order={3}>{selectedClass.ClassName}</Title>
+            <Badge
+              size="lg"
+              color={getStatusColor(selectedClass.MatchingStatus)}
+            >
+              {selectedClass.MatchingStatus}
+            </Badge>
+            <Text c="dimmed">
+              {selectedClass.MatchingStatus === "awaiting-start"
+                ? "This class hasn't started the matching process yet. Check back later."
+                : selectedClass.MatchingStatus === "complete"
+                  ? "Team assignments are finalized."
+                  : "No actions required at this time."}
+            </Text>
+            <Button variant="subtle" onClick={() => setSelectedClass(null)}>
+              Back to Classes
+            </Button>
+          </Stack>
+        </Paper>
+      );
     }
-  };
+
+    return (
+      <div>
+        <LoggedHeader />
+        <Box maw={700} mx="auto" p="md" mt="xl">
+          {content}
+        </Box>
+      </div>
+    );
+  }
 
   return (
     <div>
       <LoggedHeader />
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          gap: "1rem",
-          justifyContent: "center",
-        }}
-      >
-        {data.Classes.map((classInfo: any) => (
-          <CardWithStats
-            key={classInfo.ClassID}
-            name={classInfo.ClassName}
-            role={classInfo.Organization}
-            stats={[
-              { title: "Max Team Size", value: classInfo.MaxTeamSize },
-              { title: "Ranking Duration", value: classInfo.RankingDuration },
-            ]}
-            matchingStatus={classInfo.MatchingStatus} // Pass the MatchingStatus here
-            onClick={() => handleCardClick(classInfo)} // Pass the class data
-          />
-        ))}
-      </div>
-      <div style={{ marginTop: "2rem" }}>
-        {/* Render the content based on selected class */}
-        {renderContent()}
-      </div>
+      <Box maw={900} mx="auto" p="md" mt="xl">
+        <UserProfileHeader user={userData} />
+        <Title order={4} mb="md">
+          Your Classes
+        </Title>
+        <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="md">
+          {userData.Classes.map((classInfo) => (
+            <CardWithStats
+              key={classInfo.ClassID}
+              classInfo={classInfo}
+              onClick={() => setSelectedClass(classInfo)}
+            />
+          ))}
+        </SimpleGrid>
+      </Box>
     </div>
   );
 }
