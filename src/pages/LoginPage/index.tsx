@@ -10,39 +10,57 @@ import {
   Stack,
   Text,
   TextInput,
-} from '@mantine/core';
-import { useForm } from '@mantine/form';
-import { upperFirst, useToggle } from '@mantine/hooks';
-import { GoogleButton } from '../../components/GoogleButton';
-import { AppLayout } from '../../components/AppLayout';
+} from "@mantine/core";
+import { useForm } from "@mantine/form";
+import { upperFirst, useToggle } from "@mantine/hooks";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { GoogleButton } from "../../components/GoogleButton";
+import { AppLayout } from "../../components/AppLayout";
+import { useAuth } from "../../utils/auth";
 
 export function AuthenticationForm(props: PaperProps) {
-  const [type, toggle] = useToggle(['login', 'register']);
+  const [type, toggle] = useToggle(["login", "register"]);
+  const { login } = useAuth();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const role =
+    (searchParams.get("role") as "coordinator" | "member") ?? "member";
+
   const form = useForm({
     initialValues: {
-      email: '',
-      name: '',
-      password: '',
+      email: "",
+      name: "",
+      password: "",
       terms: true,
     },
-
     validate: {
-      email: (val) => (/^\S+@\S+$/.test(val) ? null : 'Invalid email'),
+      email: (val) => (/^\S+@\S+$/.test(val) ? null : "Invalid email"),
       password: (val) =>
         val.length <= 6
-          ? 'Password should include at least 6 characters'
+          ? "Password should include at least 6 characters"
           : null,
     },
   });
 
+  const handleSubmit = (values: typeof form.values) => {
+    // TODO: replace with real Cognito/API call
+    login({
+      id: Date.now().toString(),
+      name: values.name || values.email.split("@")[0],
+      role,
+    });
+    navigate("/home");
+  };
+
   return (
     <AppLayout>
       <Paper radius="md" p="xl" withBorder {...props}>
-        <Text size="lg" fw={500}>
-          Welcome to Mantine, {type} with
+        <Text size="lg" fw={500} mb="md">
+          {upperFirst(type)} as a{" "}
+          {role === "coordinator" ? "Coordinator" : "Student"}
         </Text>
 
-        <Group grow mb="md" mt="md">
+        <Group grow mb="md">
           <GoogleButton radius="xl">Google</GoogleButton>
         </Group>
 
@@ -52,15 +70,15 @@ export function AuthenticationForm(props: PaperProps) {
           my="lg"
         />
 
-        <form onSubmit={form.onSubmit(() => {})}>
+        <form onSubmit={form.onSubmit(handleSubmit)}>
           <Stack>
-            {type === 'register' && (
+            {type === "register" && (
               <TextInput
                 label="Name"
                 placeholder="Your name"
                 value={form.values.name}
                 onChange={(event) =>
-                  form.setFieldValue('name', event.currentTarget.value)
+                  form.setFieldValue("name", event.currentTarget.value)
                 }
                 radius="md"
               />
@@ -69,12 +87,12 @@ export function AuthenticationForm(props: PaperProps) {
             <TextInput
               required
               label="Email"
-              placeholder="hello@mantine.dev"
+              placeholder="hello@example.com"
               value={form.values.email}
               onChange={(event) =>
-                form.setFieldValue('email', event.currentTarget.value)
+                form.setFieldValue("email", event.currentTarget.value)
               }
-              error={form.errors.email && 'Invalid email'}
+              error={form.errors.email && "Invalid email"}
               radius="md"
             />
 
@@ -84,21 +102,21 @@ export function AuthenticationForm(props: PaperProps) {
               placeholder="Your password"
               value={form.values.password}
               onChange={(event) =>
-                form.setFieldValue('password', event.currentTarget.value)
+                form.setFieldValue("password", event.currentTarget.value)
               }
               error={
                 form.errors.password &&
-                'Password should include at least 6 characters'
+                "Password should include at least 6 characters"
               }
               radius="md"
             />
 
-            {type === 'register' && (
+            {type === "register" && (
               <Checkbox
                 label="I accept terms and conditions"
                 checked={form.values.terms}
                 onChange={(event) =>
-                  form.setFieldValue('terms', event.currentTarget.checked)
+                  form.setFieldValue("terms", event.currentTarget.checked)
                 }
               />
             )}
@@ -112,8 +130,8 @@ export function AuthenticationForm(props: PaperProps) {
               onClick={() => toggle()}
               size="xs"
             >
-              {type === 'register'
-                ? 'Already have an account? Login'
+              {type === "register"
+                ? "Already have an account? Login"
                 : "Don't have an account? Register"}
             </Anchor>
             <Button type="submit" radius="xl">

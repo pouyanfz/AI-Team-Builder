@@ -1,15 +1,17 @@
-import cx from 'clsx';
-import { Button, Container, Overlay, Text, Title } from '@mantine/core';
-import classes from './styles.module.css';
+import cx from "clsx";
+import { Button, Container, Overlay, Text, Title } from "@mantine/core";
+import { useNavigate } from "react-router-dom";
+import classes from "./styles.module.css";
 
 export function HeroHeader() {
+  const navigate = useNavigate();
   return (
     <div className={classes.wrapper}>
       <Overlay color="#000" opacity={0.65} zIndex={1} />
 
       <div className={classes.inner}>
         <Title className={classes.title}>
-          Automated and fair AI team builder{' '}
+          Automated and fair AI team builder{" "}
         </Title>
 
         <Container size={640}>
@@ -19,12 +21,18 @@ export function HeroHeader() {
         </Container>
 
         <div className={classes.controls}>
-          <Button className={classes.control} variant="white" size="lg">
+          <Button
+            className={classes.control}
+            variant="white"
+            size="lg"
+            onClick={() => navigate("/login?role=member")}
+          >
             Student login
           </Button>
           <Button
             className={cx(classes.control, classes.secondaryControl)}
             size="lg"
+            onClick={() => navigate("/login?role=coordinator")}
           >
             Admin login
           </Button>
